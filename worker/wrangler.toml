@@ -26,5 +26,6 @@ namespace_id = "601903"
 simple = { limit = 30, period = 60 }
 
 [vars]
+ENABLE_EXTRA_APIS = "false"
 ALLOWED_ORIGIN = "https://mamaconma.github.io"
 GEMINI_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite"

@@ -46,7 +46,7 @@ export default {async fetch(req,env){
  const deny=(status=403)=>json({error:'Truy cập không được phép'},status);
  try{
   if(u.protocol!=='https:'&&u.hostname!=='localhost')return deny();
-  if(env.ASSETS&&validAsset(path)&&req.method==='GET'&&!origin){const asset=await env.ASSETS.fetch(req);return secureResponse(asset);}
+  if(env.ASSETS&&validAsset(path)&&['GET','HEAD'].includes(req.method)&&(!origin||origin===localOrigin)){const asset=await env.ASSETS.fetch(req);return secureResponse(asset);}
   if(origin&&origin!==localOrigin&&!fromLegacy)return deny();
   if(req.method==='OPTIONS'){if(!fromLegacy&&origin!==localOrigin)return deny();if(!['GET','POST'].includes(req.headers.get('Access-Control-Request-Method')||''))return deny();return secureResponse(new Response(null,{status:204,headers}));}
   if(!['GET','POST'].includes(req.method))return json({error:'Method không hợp lệ'},405);
@@ -73,7 +73,7 @@ export default {async fetch(req,env){
   // Cookies are accepted only for same-origin requests; no CORS credential sharing.
   const own=(!origin||origin===localOrigin)&&!!cookie&&(await verifyOwner(env,cookie)||await verifySession(env,cookie));
   const old=fromLegacy&&bearer.startsWith('Bearer ')&&(!!env.APP_TOKEN&&safeEqual(bearer,'Bearer '+env.APP_TOKEN)||await verifySession(env,bearer.slice(7)));
-  if(!own&&!old)return deny(401);
+  if(!own&&!old){if(bearer||cookie){if(!await rate(env,'AUTH_LIMIT','ip:'+ip,8))return json({error:'Quá nhiều lần xác thực thất bại'},429,{'Retry-After':'60'});}return deny(401);}
   if(path==='/auth/status'&&req.method==='GET')return json({ok:true,private:env.STRICT_PRIVATE==='true'});
   if(!await rate(env,'OWNER_LIMIT','owner',30))return json({error:'Đã đạt giới hạn bảo vệ API'},429,{'Retry-After':'60'});
   if(path==='/models'&&req.method==='GET'){const extra=u.searchParams.get('extra')==='1'&&env.ENABLE_EXTRA_APIS==='true';const all=await catalog(env,fetch,extra);return json({models:extra?all:all.filter(m=>['gemini','groq','openrouter'].includes(m.provider)),tools:toolStatus(env)});}
