@@ -47,7 +47,17 @@ export default {async fetch(req,env){
  const deny=(status=403)=>json({error:'Truy cập không được phép'},status);
  try{
   if(u.protocol!=='https:'&&u.hostname!=='localhost')return deny();
-  if(env.ASSETS&&validAsset(path)&&['GET','HEAD'].includes(req.method)&&(!origin||origin===localOrigin)){const asset=await env.ASSETS.fetch(req);return secureResponse(asset);}
+  if(env.ASSETS&&validAsset(path)&&['GET','HEAD'].includes(req.method)&&(!origin||origin===localOrigin)){
+   if(env.OWNER_ACCESS_REQUIRED==='true'){
+    const assetIdentity=await accessIdentity(req,env);if(!assetIdentity)return deny();
+    if(!ownerIdentity(assetIdentity,env)){
+     if(env.GUEST_ENABLED!=='true')return deny();
+     if(path==='/'||path==='/index.html')return secureResponse(new Response(null,{status:302,headers:{Location:'/guest.html'}}));
+     if(!['/guest.html','/guest.js','/style.css','/icon.svg','/robots.txt'].includes(path))return deny();
+    }
+   }
+   const asset=await env.ASSETS.fetch(req);return secureResponse(asset);
+  }
   if(origin&&origin!==localOrigin&&!fromLegacy)return deny();
   if(req.method==='OPTIONS'){if(!fromLegacy&&origin!==localOrigin)return deny();if(!['GET','POST'].includes(req.headers.get('Access-Control-Request-Method')||''))return deny();return secureResponse(new Response(null,{status:204,headers}));}
   if(!['GET','POST'].includes(req.method))return json({error:'Method không hợp lệ'},405);
