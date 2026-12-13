@@ -2,6 +2,28 @@ name = "nova-ai-router"
 main = "index.mjs"
 compatibility_date = "2026-12-01"
 keep_vars = true
+preview_urls = false
+upload_source_maps = false
+
+[assets]
+directory = "../docs"
+binding = "ASSETS"
+run_worker_first = true
+
+[[ratelimits]]
+name = "AUTH_LIMIT"
+namespace_id = "601901"
+simple = { limit = 8, period = 60 }
+
+[[ratelimits]]
+name = "API_IP_LIMIT"
+namespace_id = "601902"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "OWNER_LIMIT"
+namespace_id = "601903"
+simple = { limit = 30, period = 60 }
 
 [vars]
 ALLOWED_ORIGIN = "https://mamaconma.github.io"
