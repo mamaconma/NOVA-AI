@@ -49,7 +49,7 @@ export default {async fetch(req,env){
   if(u.protocol!=='https:'&&u.hostname!=='localhost')return deny();
   if(env.ASSETS&&validAsset(path)&&['GET','HEAD'].includes(req.method)&&(!origin||origin===localOrigin)){
    if(env.OWNER_ACCESS_REQUIRED==='true'){
-    const assetIdentity=await accessIdentity(req,env);if(!assetIdentity)return deny();
+    let sessionIssue='unknown';const assetIdentity=await accessIdentity(req,env,fetch,code=>{sessionIssue=code;});if(!assetIdentity){if(path==='/'||path==='/index.html'){return json({error:'Không xác minh được phiên Cloudflare Access',code:sessionIssue,help:'Gửi mã lỗi này cho quản trị viên. Không gửi OTP, cookie hoặc token.'},403);}return deny();}
     if(!ownerIdentity(assetIdentity,env)){
      if(env.GUEST_ENABLED!=='true')return deny();
      if(path==='/'||path==='/index.html')return secureResponse(new Response(null,{status:302,headers:{Location:'/guest.html'}}));
