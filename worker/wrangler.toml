@@ -36,6 +36,7 @@ service = "nova-rental-vault"
 crons = []
 
 [vars]
+NOVA_GUEST_ORIGIN = "https://nova-guest.error404best404.workers.dev"
 NOVA_PAYMENTS_ENABLED = "false"
 NOVA_UPLOAD_ENABLED = "true"
 ENABLE_EXTRA_APIS = "false"

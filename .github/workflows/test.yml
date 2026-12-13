@@ -13,6 +13,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node worker/build-ui.mjs
+      - run: node worker/build-ui.mjs && node worker/build-guest-ui.mjs
       - run: npm test
-      - run: node --check docs/app.js && node --check docs/guest.js && node --check docs/billing-admin.js && node --check worker/rental-vault.mjs && node --check worker/index.mjs && node --check docs/formats.js && python3 -m py_compile reach-bridge/server.py
+      - run: node --check docs/app.js && node --check docs/guest.js && node --check docs/billing-admin.js && node --check worker/rental-vault.mjs && node --check worker/guest-entry.mjs && node --check worker/index.mjs && node --check docs/formats.js && python3 -m py_compile reach-bridge/server.py
