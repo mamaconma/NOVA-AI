@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS nova_registry(email TEXT PRIMARY KEY,iphash TEXT NOT NULL,created INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS nova_registry_ip ON nova_registry(iphash);
+CREATE TABLE IF NOT EXISTS nova_resource(provider TEXT PRIMARY KEY,iv TEXT NOT NULL,cipher TEXT NOT NULL,quota INTEGER NOT NULL DEFAULT 0 CHECK(quota>=0),updated INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS nova_pool_usage(provider TEXT NOT NULL,day INTEGER NOT NULL,requests INTEGER NOT NULL DEFAULT 0,used INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(provider,day));
+CREATE TABLE IF NOT EXISTS nova_market(id INTEGER PRIMARY KEY CHECK(id=1),sales INTEGER NOT NULL DEFAULT 0 CHECK(sales IN (0,1)),free_on INTEGER NOT NULL DEFAULT 1 CHECK(free_on IN (0,1)),free_calls INTEGER NOT NULL DEFAULT 50,free_tokens INTEGER NOT NULL DEFAULT 100000,pass_on INTEGER NOT NULL DEFAULT 0 CHECK(pass_on IN (0,1)),stock INTEGER NOT NULL DEFAULT 0,pass_tokens INTEGER NOT NULL DEFAULT 100000,pass_price INTEGER NOT NULL DEFAULT 20000);
+INSERT OR IGNORE INTO nova_market(id) VALUES(1);
+CREATE TABLE IF NOT EXISTS nova_pass_orders(id TEXT PRIMARY KEY,email TEXT NOT NULL,amount INTEGER NOT NULL,credits INTEGER NOT NULL,created INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','expired')),paid_ref TEXT UNIQUE,approved_at INTEGER,expires INTEGER NOT NULL DEFAULT 0,used INTEGER NOT NULL DEFAULT 0);
+CREATE UNIQUE INDEX IF NOT EXISTS nova_pass_once ON nova_pass_orders(email) WHERE status IN ('pending','approved');
+CREATE TABLE IF NOT EXISTS nova_payment_refs(ref TEXT PRIMARY KEY,order_id TEXT NOT NULL);
+CREATE TRIGGER IF NOT EXISTS nova_manual_ref AFTER UPDATE OF status ON nova_auto_orders WHEN OLD.status='pending' AND NEW.status='approved' AND NEW.id LIKE 'NV%' BEGIN INSERT INTO nova_payment_refs(ref,order_id) VALUES(NEW.paid_ref,NEW.id);END;
+CREATE TRIGGER IF NOT EXISTS nova_pass_ref AFTER UPDATE OF status ON nova_pass_orders WHEN OLD.status='pending' AND NEW.status='approved' BEGIN INSERT INTO nova_payment_refs(ref,order_id) VALUES(NEW.paid_ref,NEW.id);END;
