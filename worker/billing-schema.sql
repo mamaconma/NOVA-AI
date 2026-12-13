@@ -2,7 +2,7 @@ CREATE TABLE IF NOT EXISTS nova_accounts(email TEXT PRIMARY KEY,plan TEXT NOT NU
 CREATE TABLE IF NOT EXISTS nova_orders(id TEXT PRIMARY KEY,email TEXT NOT NULL REFERENCES nova_accounts(email),kind TEXT NOT NULL CHECK(kind IN ('plus','pro','reset')),amount INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),created INTEGER NOT NULL,paid_ref TEXT UNIQUE,approved_at INTEGER,grant_expires INTEGER);
 CREATE UNIQUE INDEX IF NOT EXISTS nova_one_pending ON nova_orders(email) WHERE status='pending';
 CREATE INDEX IF NOT EXISTS nova_order_status ON nova_orders(status,created);
-CREATE TABLE IF NOT EXISTS nova_uploads(email TEXT NOT NULL,id TEXT NOT NULL,week INTEGER NOT NULL,bytes INTEGER NOT NULL CHECK(bytes>0 AND bytes<=5000000),created INTEGER NOT NULL,PRIMARY KEY(email,id));
+CREATE TABLE IF NOT EXISTS nova_uploads(email TEXT NOT NULL,id TEXT NOT NULL,week INTEGER NOT NULL,bytes INTEGER NOT NULL CHECK(bytes>0 AND bytes<=5000000),created INTEGER NOT NULL,digest TEXT NOT NULL DEFAULT '',PRIMARY KEY(email,id));
 CREATE INDEX IF NOT EXISTS nova_upload_week ON nova_uploads(week);
 CREATE TRIGGER IF NOT EXISTS nova_charge_upload AFTER INSERT ON nova_uploads BEGIN UPDATE nova_accounts SET used=used+NEW.bytes,rev=rev+1 WHERE email=NEW.email; END;
 CREATE TRIGGER IF NOT EXISTS nova_apply_order AFTER UPDATE OF status ON nova_orders WHEN OLD.status='pending' AND NEW.status='approved' BEGIN UPDATE nova_accounts SET plan=CASE WHEN NEW.kind='reset' THEN plan ELSE NEW.kind END,expires=CASE WHEN NEW.kind='reset' THEN expires ELSE NEW.grant_expires END,used=CASE WHEN NEW.kind='reset' THEN 0 ELSE used END,rev=rev+1 WHERE email=NEW.email; END;
