@@ -1,0 +1,6 @@
+name = "nova-ai-router"
+main = "index.mjs"
+compatibility_date = "2026-12-01"
+[vars]
+ALLOWED_ORIGIN = "https://mamaconma.github.io"
+GEMINI_MODELS = ""
