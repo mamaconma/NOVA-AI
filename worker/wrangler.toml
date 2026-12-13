@@ -23,7 +23,14 @@ name = "OWNER_LIMIT"
 namespace_id = "601903"
 simple = { limit = 30, period = 60 }
 
+[[d1_databases]]
+binding = "NOVA_BILLING"
+database_name = "nova-ai-billing"
+database_id = "330b3899-45b7-4df9-9ecd-7107bdebeed0"
+
 [vars]
+NOVA_PAYMENTS_ENABLED = "false"
+NOVA_UPLOAD_ENABLED = "true"
 ENABLE_EXTRA_APIS = "false"
 ALLOWED_ORIGIN = "https://mamaconma.github.io"
 GEMINI_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite"

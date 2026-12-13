@@ -19,7 +19,7 @@ export async function rate(env,name,key,limit){const binding=env[name];if(bindin
 export function secrets(env){return Object.keys(env).filter(k=>/(?:_KEY(?:_BACKUP)?|_TOKEN|_SECRET)$/.test(k)).map(k=>env[k]).filter(v=>typeof v==='string'&&v.length>=12);}
 export function containsSecret(value,env){return secrets(env).some(s=>value.includes(s));}
 export function checkSecrets(value,env){const keys=secrets(env);if(!keys.length)return;const stack=[value];let visits=0;while(stack.length){if(++visits>25000)throw new GuardError('Dữ liệu quá phức tạp',413);const x=stack.pop();if(typeof x==='string'){if(keys.some(k=>x.includes(k)))throw new GuardError('Dữ liệu chứa thông tin xác thực của hệ thống. Không được gửi hoặc xuất.',403);}else if(x&&typeof x==='object'){for(const [k,v] of Object.entries(x)){stack.push(k,v);}}}}
-export function validAsset(path){return /^\/(?:|index\.html|guest\.html|guest\.js|style\.css|manifest\.json|icon\.svg|sw\.js|robots\.txt|(?:app|context|artifact|storage|workspace|render|formats|studio)\.js)$/.test(path);}
+export function validAsset(path){return /^\/(?:|index\.html|guest\.html|guest\.js|billing-admin\.html|billing-admin\.js|style\.css|manifest\.json|icon\.svg|sw\.js|robots\.txt|(?:app|context|artifact|storage|workspace|render|formats|studio)\.js)$/.test(path);}
 
 const MFA_COOKIE='__Host-nova_mfa';
 export function mfaCookie(value,age=300){return MFA_COOKIE+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+age;}

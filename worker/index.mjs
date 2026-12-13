@@ -1,3 +1,4 @@
+import {planStatus,newOrder,orderDetails,freeReset,adminOrders,adminDecide,uploadText} from './billing.mjs';
 import {authConfig,googleLogin,verifySession} from './auth.mjs';
 import {repoRead,webSearch,speech,toolStatus,ToolError} from './tools.mjs';
 import {secureResponse,readJson,GuardError,safeEqual,issueOwner,verifyOwner,sessionCookie,getCookie,rate,checkSecrets,validAsset,issueMfa,verifyMfa,mfaCookie,getMfaCookie} from './security.mjs';
@@ -70,7 +71,7 @@ export default {async fetch(req,env,ctx){
   const ip=(req.headers.get('CF-Connecting-IP')||'unknown').slice(0,80);
   const hardened=env.OWNER_ACCESS_REQUIRED==='true',guest=path.startsWith('/guest/');
   const identity=(hardened||guest)?await verifiedIdentity(req,env,ctx):null;
-  if(guest){if(!identity||env.GUEST_ENABLED!=='true')return deny();if(!await rate(env,'API_IP_LIMIT','guest-ip:'+ip,60)||!await rate(env,'OWNER_LIMIT','guest:'+identity.sub,30))return json({error:'Giới hạn yêu cầu'},429);if(path==='/guest/status'&&req.method==='GET')return json({ok:true,email:identity.email});if(path==='/guest/chat'&&req.method==='POST'){const b=await readJson(req,64000);return json(await guestChat(env,b));}return json({error:'Không tìm thấy'},404);}
+  if(guest){if(!identity||env.GUEST_ENABLED!=='true')return deny();if(!await rate(env,'API_IP_LIMIT','guest-ip:'+ip,60)||!await rate(env,'OWNER_LIMIT','guest:'+identity.sub,30))return json({error:'Giới hạn yêu cầu'},429);if(path==='/guest/status'&&req.method==='GET')return json({ok:true,email:identity.email});if(path==='/guest/plan'&&req.method==='GET')return json(await planStatus(env,identity));if(path==='/guest/upload'&&req.method==='POST')return json(await uploadText(env,identity,req));if(['/guest/order','/guest/order-details','/guest/reset'].includes(path)&&req.method==='POST'){const b=await readJson(req,4096);return json(path==='/guest/order'?await newOrder(env,identity,b):path==='/guest/order-details'?await orderDetails(env,identity,b):await freeReset(env,identity));}if(path==='/guest/chat'&&req.method==='POST'){const b=await readJson(req,64000);if(b.mode==='ultra'&&!(await planStatus(env,identity)).ultra)return json({error:'Ultra yêu cầu Plus hoặc Pro'},403);return json(await guestChat(env,b));}return json({error:'Không tìm thấy'},404);}
   if(hardened&&!ownerIdentity(identity,env))return deny();
   if(path==='/auth/config'&&req.method==='GET')return json({...authConfig(env),accessRequired:hardened,secondEmail:hardened&&!!env.OWNER_SECOND_EMAIL});
   if(path==='/auth/logout'&&req.method==='POST'&&origin===localOrigin)return json({ok:true},200,{'Set-Cookie':sessionCookie('',0)});
@@ -95,7 +96,7 @@ export default {async fetch(req,env,ctx){
   const own=(!origin||origin===localOrigin)&&!!cookie&&(await verifyOwner(env,cookie)||(!hardened&&await verifySession(env,cookie)));
   const old=fromLegacy&&bearer.startsWith('Bearer ')&&(!!env.APP_TOKEN&&safeEqual(bearer,'Bearer '+env.APP_TOKEN)||await verifySession(env,bearer.slice(7)));
   if(!own&&!old){if(bearer||cookie){if(!await rate(env,'AUTH_LIMIT','ip:'+ip,8))return json({error:'Quá nhiều lần xác thực thất bại'},429,{'Retry-After':'60'});}return deny(401);}
-  if(path==='/auth/status'&&req.method==='GET')return json({ok:true,private:env.STRICT_PRIVATE==='true'});
+  if(path==='/auth/status'&&req.method==='GET')return json({ok:true,private:env.STRICT_PRIVATE==='true'});if(path.startsWith('/admin/billing')){if(!hardened||!ownerIdentity(identity,env)||!own)return deny();if(path==='/admin/billing'&&req.method==='GET')return json(await adminOrders(env));if(path==='/admin/billing/decide'&&req.method==='POST')return json(await adminDecide(env,await readJson(req,4096)));return json({error:'Không tìm thấy'},404);}
   if(!await rate(env,'OWNER_LIMIT','owner',30))return json({error:'Đã đạt giới hạn bảo vệ API'},429,{'Retry-After':'60'});
   if(path==='/models'&&req.method==='GET'){const extra=u.searchParams.get('extra')==='1'&&env.ENABLE_EXTRA_APIS==='true';const all=await catalog(env,fetch,extra);return json({models:extra?all:all.filter(m=>['gemini','groq','openrouter'].includes(m.provider)),tools:toolStatus(env)});}
   if(req.method!=='POST'||!['/chat','/reach','/tools/repo','/tools/search','/tools/speech'].includes(path))return json({error:'Không tìm thấy'},404);
