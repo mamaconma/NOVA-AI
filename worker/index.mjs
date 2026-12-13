@@ -1,6 +1,7 @@
 import {authConfig,googleLogin,verifySession} from './auth.mjs';
 import {repoRead,webSearch,speech,toolStatus,ToolError} from './tools.mjs';
-import {secureResponse,readJson,GuardError,safeEqual,issueOwner,verifyOwner,sessionCookie,getCookie,rate,checkSecrets,validAsset} from './security.mjs';
+import {secureResponse,readJson,GuardError,safeEqual,issueOwner,verifyOwner,sessionCookie,getCookie,rate,checkSecrets,validAsset,issueMfa,verifyMfa,mfaCookie,getMfaCookie} from './security.mjs';
+import {accessIdentity,ownerIdentity,guestChat} from './access.mjs';
 const endpoints={mistral:'https://api.mistral.ai/v1/chat/completions',cerebras:'https://api.cerebras.ai/v1/chat/completions',deepseek:'https://api.deepseek.com/chat/completions',openai:'https://api.openai.com/v1/chat/completions',gemini:'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',groq:'https://api.groq.com/openai/v1/chat/completions',openrouter:'https://openrouter.ai/api/v1/chat/completions'};
 const keyName={mistral:'MISTRAL_KEY',cerebras:'CEREBRAS_KEY',deepseek:'DEEPSEEK_KEY',openai:'OPENAI_KEY',gemini:'GEMINI_KEY',groq:'GROQ_KEY',openrouter:'OPENROUTER_KEY'};
 let cache={until:0,models:[]};
@@ -40,7 +41,7 @@ export async function route(env,models,messages,preferred,fetcher=fetch,options=
  return {ok:false,traces,error:'Không có AI khả dụng. Kiểm tra key, model, hạn mức hoặc thử lại sau.'};
 }
 export default {async fetch(req,env){
- const u=new URL(req.url),path=u.pathname,origin=req.headers.get('Origin'),localOrigin=u.origin,legacy=env.STRICT_PRIVATE!=='true'&&env.ALLOWED_ORIGIN,fromLegacy=!!legacy&&origin===legacy;
+ const u=new URL(req.url),path=u.pathname,origin=req.headers.get('Origin'),localOrigin=u.origin,legacy=env.OWNER_ACCESS_REQUIRED!=='true'&&env.STRICT_PRIVATE!=='true'&&env.ALLOWED_ORIGIN,fromLegacy=!!legacy&&origin===legacy;
  const headers={'Content-Type':'application/json; charset=utf-8','Vary':'Origin','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type',...(fromLegacy?{'Access-Control-Allow-Origin':origin}:{})};
  const json=(v,status=200,more={})=>secureResponse(new Response(JSON.stringify(v),{status,headers:{...headers,...more}}));
  const deny=(status=403)=>json({error:'Truy cập không được phép'},status);
@@ -54,15 +55,22 @@ export default {async fetch(req,env){
   if(req.method==='POST'&&origin!==localOrigin&&!fromLegacy)return deny();
   if(env.EMERGENCY_LOCKDOWN==='true'&&path!=='/auth/logout')return json({error:'NOVA đang khóa khẩn cấp'},503);
   const ip=(req.headers.get('CF-Connecting-IP')||'unknown').slice(0,80);
-  if(path==='/auth/config'&&req.method==='GET')return json(authConfig(env));
+  const hardened=env.OWNER_ACCESS_REQUIRED==='true',guest=path.startsWith('/guest/');
+  const identity=(hardened||guest)?await accessIdentity(req,env):null;
+  if(guest){if(!identity||env.GUEST_ENABLED!=='true')return deny();if(!await rate(env,'API_IP_LIMIT','guest-ip:'+ip,60)||!await rate(env,'OWNER_LIMIT','guest:'+identity.sub,30))return json({error:'Giới hạn yêu cầu'},429);if(path==='/guest/status'&&req.method==='GET')return json({ok:true,email:identity.email});if(path==='/guest/chat'&&req.method==='POST'){const b=await readJson(req,64000);return json(await guestChat(env,b));}return json({error:'Không tìm thấy'},404);}
+  if(hardened&&!ownerIdentity(identity,env))return deny();
+  if(path==='/auth/config'&&req.method==='GET')return json({...authConfig(env),accessRequired:hardened,secondEmail:hardened&&!!env.OWNER_SECOND_EMAIL});
   if(path==='/auth/logout'&&req.method==='POST'&&origin===localOrigin)return json({ok:true},200,{'Set-Cookie':sessionCookie('',0)});
   if(path==='/auth/login'&&req.method==='POST'&&origin===localOrigin){
    if(!await rate(env,'AUTH_LIMIT','ip:'+ip,8))return json({error:'Quá nhiều lần đăng nhập'},429,{'Retry-After':'60'});
    const b=await readJson(req,8192);if(typeof env.APP_TOKEN!=='string'||env.APP_TOKEN.length<32)return json({error:'APP_TOKEN cần tối thiểu 32 ký tự ngẫu nhiên'},503);
    if(!safeEqual(b.token,env.APP_TOKEN))return deny(401);
+   if(hardened&&env.OWNER_SECOND_EMAIL){const second=env.OWNER_SECOND_EMAIL.trim().toLowerCase(),cfg=authConfig(env);if(!cfg.googleClientId||second===identity.email||!(env.GOOGLE_ALLOWED_EMAILS||'').split(',').some(x=>x.trim().toLowerCase()===second))return json({error:'Cấu hình email thứ hai chưa hợp lệ'},503);const challenge=await issueMfa(env,identity);return json({ok:false,secondRequired:true,nonce:challenge.nonce,googleClientId:cfg.googleClientId},200,{'Set-Cookie':mfaCookie(challenge.ticket)});}
    return json({ok:true},200,{'Set-Cookie':sessionCookie(await issueOwner(env))});
   }
-  if(path==='/auth/google'&&req.method==='POST'){
+  if(path==='/auth/second'&&req.method==='POST'&&hardened&&origin===localOrigin){if(!await rate(env,'AUTH_LIMIT','ip:'+ip,8))return json({error:'Quá nhiều lần xác thực'},429);const challenge=await verifyMfa(env,getMfaCookie(req),identity);if(!challenge||!env.OWNER_SECOND_EMAIL)return deny(401);const b=await readJson(req,12000);let g;try{g=await googleLogin(env,b.credential,fetch,challenge.nonce);}catch{return deny(401);}if(g.profile.email.toLowerCase()!==env.OWNER_SECOND_EMAIL.trim().toLowerCase()||g.profile.email.toLowerCase()===identity.email)return deny(401);const res=json({ok:true,profile:{email:identity.email}},200,{'Set-Cookie':sessionCookie(await issueOwner(env))});res.headers.append('Set-Cookie',mfaCookie('',0));return res;
+  }
+  if(path==='/auth/google'&&req.method==='POST'){if(hardened)return json({error:'Dùng mã truy cập và quy trình xác minh nhiều lớp'},403);
    if(!await rate(env,'AUTH_LIMIT','ip:'+ip,8))return json({error:'Quá nhiều lần đăng nhập'},429,{'Retry-After':'60'});
    const b=await readJson(req,12000);let g;try{g=await googleLogin(env,b.credential);}catch{return deny(401);}
    if(origin===localOrigin)return json({ok:true,profile:g.profile},200,{'Set-Cookie':sessionCookie(g.token,b.remember===true?604800:28800)});
@@ -71,7 +79,7 @@ export default {async fetch(req,env){
   if(!await rate(env,'API_IP_LIMIT','ip:'+ip,60))return json({error:'Quá nhiều yêu cầu'},429,{'Retry-After':'60'});
   const bearer=req.headers.get('Authorization')||'',cookie=getCookie(req);
   // Cookies are accepted only for same-origin requests; no CORS credential sharing.
-  const own=(!origin||origin===localOrigin)&&!!cookie&&(await verifyOwner(env,cookie)||await verifySession(env,cookie));
+  const own=(!origin||origin===localOrigin)&&!!cookie&&(await verifyOwner(env,cookie)||(!hardened&&await verifySession(env,cookie)));
   const old=fromLegacy&&bearer.startsWith('Bearer ')&&(!!env.APP_TOKEN&&safeEqual(bearer,'Bearer '+env.APP_TOKEN)||await verifySession(env,bearer.slice(7)));
   if(!own&&!old){if(bearer||cookie){if(!await rate(env,'AUTH_LIMIT','ip:'+ip,8))return json({error:'Quá nhiều lần xác thực thất bại'},429,{'Retry-After':'60'});}return deny(401);}
   if(path==='/auth/status'&&req.method==='GET')return json({ok:true,private:env.STRICT_PRIVATE==='true'});
