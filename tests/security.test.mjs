@@ -21,3 +21,21 @@ import {issueMfa,verifyMfa} from '../worker/security.mjs';
 test('owner hardening rejects old login/session without Access JWT',async()=>{const e={...env,OWNER_ACCESS_REQUIRED:'true',OWNER_EMAIL:'owner@example.com'};assert.equal((await worker.fetch(post('/auth/login',{token:env.APP_TOKEN}),e)).status,403);assert.equal((await worker.fetch(post('/auth/google',{credential:'fake'}),e)).status,403);const t=await issueOwner(env);assert.equal(await verifyOwner(e,t),false);assert.equal((await worker.fetch(new Request(base+'/guest/status'),{...env,GUEST_ENABLED:'true'})).status,403);});
 test('MFA challenge bound to Access user and policy',async()=>{const e={...env,OWNER_ACCESS_REQUIRED:'true',OWNER_SECOND_EMAIL:'other@example.com'},id={email:'owner@example.com',sub:'123'};const c=await issueMfa(e,id);assert.equal((await verifyMfa(e,c.ticket,id)).nonce,c.nonce);assert.equal(await verifyMfa(e,c.ticket,{...id,sub:'other'}),null);assert.equal(await verifyMfa(e,c.ticket+'x',id),null);});
 test('guest calls use only personal key, no owner fallback or implicit paid models',async()=>{const own='sk-or-v1-'+'o'.repeat(40),personal='sk-or-v1-'+'p'.repeat(40),e={...env,GUEST_ENABLED:'true',OPENROUTER_KEY:own},b={key:personal,model:'openrouter/free',messages:[{role:'user',content:'hello'}]};let calls=0;const out=await guestChat(e,b,async(u,i)=>{calls++;assert.equal(u,'https://openrouter.ai/api/v1/chat/completions');assert.equal(i.headers.Authorization,'Bearer '+personal);assert.equal(JSON.parse(i.body).provider.max_price.prompt,0);return Response.json({choices:[{message:{content:'hello'}}]});});assert.equal(out.answer,'hello');assert.equal(calls,1);await assert.rejects(guestChat(e,{...b,key:own}),{status:403});await assert.rejects(guestChat(e,{...b,model:'paid/model'}),{status:403});assert.equal(await accessIdentity(new Request(base,{headers:{'Cf-Access-Authenticated-User-Email':'owner@example.com'}}),e),null);assert.equal(ownerIdentity({email:'guest@example.com'},{OWNER_EMAIL:'owner@example.com'}),false);});
+
+test('Access application JWT: signed header/cookie, issuer and audience, rejects spoofed identity',async()=>{
+ const enc=new TextEncoder(),b64=x=>Buffer.from(x).toString('base64url');
+ const pair=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
+ const jwk=await crypto.subtle.exportKey('jwk',pair.publicKey);jwk.kid='nova-test-key';
+ const issuer='https://nova-test.cloudflareaccess.com',aud='test-audience',e={ACCESS_TEAM_URL:issuer,ACCESS_AUD:aud,OWNER_EMAIL:'owner@example.com'};
+ const now=Math.floor(Date.now()/1000),header=b64(JSON.stringify({alg:'RS256',kid:jwk.kid}));
+ async function sign(overrides={}){const p=b64(JSON.stringify({iss:issuer,aud:[aud],type:'app',email:e.OWNER_EMAIL,sub:'verified-user',iat:now,exp:now+300,...overrides}));const s=b64(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',pair.privateKey,enc.encode(header+'.'+p)));return header+'.'+p+'.'+s;}
+ const keyFetch=async u=>{assert.equal(u,issuer+'/cdn-cgi/access/certs');return Response.json({keys:[jwk]});};
+ const token=await sign();const req=headers=>new Request('https://worker.example/',{headers});
+ assert.equal((await accessIdentity(req({'Cf-Access-Jwt-Assertion':token}),e,keyFetch)).email,e.OWNER_EMAIL);
+ assert.equal((await accessIdentity(req({Cookie:'CF_Authorization='+token}),e,keyFetch)).sub,'verified-user');
+ assert.equal(await accessIdentity(req({'Cf-Access-Jwt-Assertion':'bad',Cookie:'CF_Authorization='+token}),e,keyFetch),null);
+ assert.equal(await accessIdentity(req({Cookie:'CF_Authorization='+await sign({aud:['wrong']})}),e,keyFetch),null);
+ assert.equal(await accessIdentity(req({Cookie:'CF_Authorization='+await sign({type:'org'})}),e,keyFetch),null);
+ assert.equal(await accessIdentity(req({Cookie:'CF_Authorization='+await sign({exp:now-1})}),e,keyFetch),null);
+ assert.equal(await accessIdentity(req({'Cf-Access-Authenticated-User-Email':e.OWNER_EMAIL}),e,keyFetch),null);
+});
