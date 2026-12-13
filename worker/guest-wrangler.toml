@@ -1,0 +1,28 @@
+name = "nova-guest"
+main = "guest-entry.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+upload_source_maps = false
+keep_vars = true
+[build]
+command = """node -e "import(require('node:fs').existsSync('worker/build-guest-ui.mjs')?'./worker/build-guest-ui.mjs':'./build-guest-ui.mjs')" """
+[[services]]
+binding = "NOVA_RENTAL"
+service = "nova-rental-vault"
+[[d1_databases]]
+binding = "NOVA_BILLING"
+database_name = "nova-ai-billing"
+database_id = "330b3899-45b7-4df9-9ecd-7107bdebeed0"
+[[ratelimits]]
+name = "API_IP_LIMIT"
+namespace_id = "601912"
+simple = { limit = 60, period = 60 }
+[[ratelimits]]
+name = "OWNER_LIMIT"
+namespace_id = "601913"
+simple = { limit = 30, period = 60 }
+[vars]
+NOVA_RENTAL_READONLY = "true"
+NOVA_UPLOAD_ENABLED = "true"
+GUEST_ENABLED = "true"

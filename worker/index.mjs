@@ -56,10 +56,14 @@ export default {async fetch(req,env,ctx){
  const deny=(status=403)=>json({error:'Truy cập không được phép'},status);
  try{
   if(u.protocol!=='https:'&&u.hostname!=='localhost')return deny();
+  const separateGuest=env.NOVA_GUEST_ORIGIN==='https://nova-guest.error404best404.workers.dev';
+  if(separateGuest&&path.startsWith('/guest/'))return json({error:'Phiên bản khách đã chuyển sang địa chỉ mới'},410);
+  if(separateGuest&&path==='/guest.html'&&['GET','HEAD'].includes(req.method))return secureResponse(new Response(null,{status:302,headers:{Location:env.NOVA_GUEST_ORIGIN+'/'}}));
   if(validAsset(path)&&['GET','HEAD'].includes(req.method)&&(!origin||origin===localOrigin)){
    if(env.OWNER_ACCESS_REQUIRED==='true'){
     let sessionIssue='unknown';const assetIdentity=await verifiedIdentity(req,env,ctx,code=>{sessionIssue=code;});if(!assetIdentity){if(path==='/'||path==='/index.html'){return json({error:'Không xác minh được phiên Cloudflare Access',code:sessionIssue,help:'Gửi mã lỗi này cho quản trị viên. Không gửi OTP, cookie hoặc token.'},403);}return deny();}
     if(!ownerIdentity(assetIdentity,env)){
+     if(separateGuest)return path==='/'||path==='/index.html'?secureResponse(new Response(null,{status:302,headers:{Location:env.NOVA_GUEST_ORIGIN+'/'}})):deny();
      if(env.GUEST_ENABLED!=='true')return deny();
      if(path==='/'||path==='/index.html')return secureResponse(new Response(null,{status:302,headers:{Location:'/guest.html'}}));
      if(!['/guest.html','/guest.js','/style.css','/icon.svg','/robots.txt'].includes(path))return deny();

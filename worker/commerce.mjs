@@ -15,7 +15,7 @@ export async function enroll(env,id,ip){const d=db(env),email=id.email.toLowerCa
  if(!await p(d,'SELECT 1 AS ok FROM nova_registry WHERE email=?',email).first())fail('Mạng này đã đăng ký tối đa 3 tài khoản. Liên hệ hỗ trợ nếu dùng mạng chung.',429);}
 const names=['openrouter','openai','gemini','groq','mistral','cerebras','deepseek'];
 async function vault(env,path,body){if(!env.NOVA_RENTAL||typeof env.NOVA_RENTAL_SERVICE_SECRET!=='string'||env.NOVA_RENTAL_SERVICE_SECRET.length<32)fail('Kho AI riêng chưa sẵn sàng',503);const res=await env.NOVA_RENTAL.fetch(new Request('https://rental.internal'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+env.NOVA_RENTAL_SERVICE_SECRET,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})}));const j=await res.json();if(!res.ok)fail(j.error||'Kho AI chưa sẵn sàng',res.status);return j;}
-async function slots(env){try{return (await vault(env,'/status')).keys||[];}catch{return [];}}
+async function slots(env){try{return (await vault(env,env.NOVA_RENTAL_READONLY==='true'?'/availability':'/status')).keys||[];}catch{return [];}}
 async function activeSlot(env,provider){return (await slots(env)).find(s=>s.provider===provider&&s.active&&s.budget>0);}
 export async function saveResource(env,b){const keys=Array.isArray(b.keys)?b.keys:[{provider:b.provider,key:b.key,quota:b.quota}];checkSecrets(keys,env);return vault(env,'/save',{keys,authorized:b.authorized===true});}
 export async function changeResource(env,b){return vault(env,'/change',b);}
