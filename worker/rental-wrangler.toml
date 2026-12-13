@@ -1,0 +1,11 @@
+name = "nova-rental-vault"
+main = "rental-vault.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+upload_source_maps = false
+keep_vars = true
+[[d1_databases]]
+binding = "RENTAL_DB"
+database_name = "nova-rental-vault"
+database_id = "b12e96d0-ccba-48e4-b020-c08aa64dcb73"
