@@ -1,5 +1,6 @@
-const endpoints={gemini:'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',groq:'https://api.groq.com/openai/v1/chat/completions',openrouter:'https://openrouter.ai/api/v1/chat/completions'};
-const keyName={gemini:'GEMINI_KEY',groq:'GROQ_KEY',openrouter:'OPENROUTER_KEY'};
+import {authConfig,googleLogin,verifySession} from './auth.mjs';
+const endpoints={mistral:'https://api.mistral.ai/v1/chat/completions',cerebras:'https://api.cerebras.ai/v1/chat/completions',deepseek:'https://api.deepseek.com/chat/completions',openai:'https://api.openai.com/v1/chat/completions',gemini:'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',groq:'https://api.groq.com/openai/v1/chat/completions',openrouter:'https://openrouter.ai/api/v1/chat/completions'};
+const keyName={mistral:'MISTRAL_KEY',cerebras:'CEREBRAS_KEY',deepseek:'DEEPSEEK_KEY',openai:'OPENAI_KEY',gemini:'GEMINI_KEY',groq:'GROQ_KEY',openrouter:'OPENROUTER_KEY'};
 let cache={until:0,models:[]};
 function credentials(env,provider){const name=keyName[provider];return [...new Set([env[name],env[name+'_BACKUP']].filter(x=>typeof x==='string'&&x.trim()))];}
 export async function catalog(env,fetcher=fetch){
@@ -10,7 +11,8 @@ export async function catalog(env,fetcher=fetch){
   if(cache.until<Date.now())try{const r=await fetcher('https://openrouter.ai/api/v1/models',{signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('catalog');const j=await r.json();cache={until:Date.now()+300000,models:(j.data||[]).filter(m=>m.id?.endsWith(':free')&&Number(m.pricing?.prompt)===0&&Number(m.pricing?.completion)===0&&m.architecture?.output_modalities?.includes('text')&&m.architecture?.input_modalities?.includes('text')&&m.context_length>=8192).sort((a,b)=>b.context_length-a.context_length).slice(0,7).map(m=>m.id)};}catch{}
   for(const m of cache.models)add('openrouter',m);add('openrouter','openrouter/free');
  }
- return [...new Map(models.map(m=>[m.id,m])).values()].slice(0,12);
+ if(env.ENABLE_EXTRA_APIS==='true')for(const provider of ['mistral','cerebras','deepseek','openai'])if(credentials(env,provider).length)for(const model of (env[provider.toUpperCase()+'_MODELS']||'').split(',').map(x=>x.trim()).filter(x=>/^[\w./:-]+$/.test(x)).slice(0,2))add(provider,model);
+ return [...new Map(models.map(m=>[m.id,m])).values()].slice(0,20);
 }
 const blocked=new Map();
 function retrySeconds(r){let v=r.headers.get('retry-after');return v?Math.min(86400,Math.max(30,Number(v)||((Date.parse(v)-Date.now())/1000)||300)):300;}
@@ -22,7 +24,8 @@ export async function route(env,models,messages,preferred,fetcher=fetch,options=
   const keys=credentials(env,m.provider);
   if(!keys.length)continue;
   try{
-   const payload={model:m.model,messages,max_tokens:options.stage==='plan'||options.stage==='review'&&options.mode==='high'?1800:options.mode==='high'?4000:options.mode==='normal'?2800:1600,...(m.provider==='openrouter'?{provider:{allow_fallbacks:true,max_price:{prompt:0,completion:0}}}:{})};
+   const payload={model:m.model,messages,max_tokens:options.stage==='plan'||options.stage==='review'&&options.mode==='high'?1800:['high','ultra'].includes(options.mode)?4000:options.mode==='normal'?2800:1600,...(m.provider==='openrouter'?{provider:{allow_fallbacks:true,max_price:{prompt:0,completion:0}}}:{})};
+   if(m.provider==='openai'){payload.max_completion_tokens=payload.max_tokens;delete payload.max_tokens;}
    const request=key=>fetcher(endpoints[m.provider],{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(Math.max(1000,Math.min(25000,deadline-Date.now())))});
    let r=await request(keys[0]);
    if(r.status===401&&keys.length>1){traces.push({id:m.id,status:'credential-recovery'});r=await request(keys[1]);}
@@ -38,10 +41,14 @@ function safeEqual(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==
 export default {async fetch(req,env){
  const origin=req.headers.get('Origin');const allowed=env.ALLOWED_ORIGIN;const headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type',...(origin&&origin===allowed?{'Access-Control-Allow-Origin':origin}:{})};const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers});
  if(origin&&origin!==allowed)return json({error:'Origin không được phép'},403);if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
- if(!env.APP_TOKEN||!safeEqual(req.headers.get('Authorization'),'Bearer '+env.APP_TOKEN))return json({error:'Sai hoặc thiếu mã truy cập'},401);
- const path=new URL(req.url).pathname;if(path==='/models'&&req.method==='GET')return json({models:await catalog(env)});
+ const path=new URL(req.url).pathname;
+ if(path==='/auth/config'&&req.method==='GET')return json(authConfig(env));
+ if(path==='/auth/google'&&req.method==='POST'){try{if(!origin||origin!==allowed)return json({error:'Origin không hợp lệ'},403);const raw=await req.text();if(raw.length>12000)return json({error:'Token quá dài'},400);const b=JSON.parse(raw);return json(await googleLogin(env,b.credential));}catch{return json({error:'Google login không hợp lệ, email chưa được cấp quyền hoặc OAuth chưa cấu hình'},401);}}
+ const bearer=req.headers.get('Authorization')||'';
+ if(!(env.APP_TOKEN&&safeEqual(bearer,'Bearer '+env.APP_TOKEN))&&!(await verifySession(env,bearer.slice(7))))return json({error:'Sai hoặc hết hạn mã truy cập. Hãy đăng nhập lại.'},401);
+if(path==='/models'&&req.method==='GET'){const all=await catalog(env);return json({models:new URL(req.url).searchParams.get('extra')==='1'?all:all.filter(m=>['gemini','groq','openrouter'].includes(m.provider))});}
  if(path!=='/chat'||req.method!=='POST')return json({error:'Not found'},404);
  try{const raw=await req.text();if(raw.length>64000)return json({error:'Context quá dài'},413);const body=JSON.parse(raw);if(!Array.isArray(body.messages)||!body.messages.length||body.messages.length>50||body.messages.some(m=>!['system','user','assistant'].includes(m.role)||typeof m.content!=='string'))return json({error:'Messages không hợp lệ'},400);
- const models=await catalog(env);const result=await route(env,models,body.messages,body.preferred,fetch,{mode:['low','normal','high'].includes(body.mode)?body.mode:'low',stage:typeof body.stage==='string'?body.stage:''});return json(result,result.ok?200:503);
+ let models=await catalog(env);if(body.extraConsent!==true)models=models.filter(m=>['gemini','groq','openrouter'].includes(m.provider));if(typeof body.onlyProvider==='string')models=models.filter(m=>m.provider===body.onlyProvider);const result=await route(env,models,body.messages,body.preferred,fetch,{mode:['low','normal','high','ultra'].includes(body.mode)?body.mode:'low',stage:typeof body.stage==='string'?body.stage:''});return json(result,result.ok?200:503);
  }catch{return json({error:'Yêu cầu không hợp lệ'},400);}
 }};
