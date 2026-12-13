@@ -5,10 +5,8 @@ keep_vars = true
 preview_urls = false
 upload_source_maps = false
 
-[assets]
-directory = "../docs"
-binding = "ASSETS"
-run_worker_first = true
+[build]
+command = """node -e "import(require('node:fs').existsSync('worker/build-ui.mjs')?'./worker/build-ui.mjs':'./build-ui.mjs')" """
 
 [[ratelimits]]
 name = "AUTH_LIMIT"

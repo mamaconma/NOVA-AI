@@ -13,5 +13,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node worker/build-ui.mjs
       - run: npm test
       - run: node --check docs/app.js && node --check worker/index.mjs && node --check docs/formats.js && python3 -m py_compile reach-bridge/server.py

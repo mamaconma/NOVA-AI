@@ -2,6 +2,9 @@ import {authConfig,googleLogin,verifySession} from './auth.mjs';
 import {repoRead,webSearch,speech,toolStatus,ToolError} from './tools.mjs';
 import {secureResponse,readJson,GuardError,safeEqual,issueOwner,verifyOwner,sessionCookie,getCookie,rate,checkSecrets,validAsset,issueMfa,verifyMfa,mfaCookie,getMfaCookie} from './security.mjs';
 import {accessIdentity,ownerIdentity,guestChat} from './access.mjs';
+import {ui} from './ui.mjs';
+export async function verifiedIdentity(req,env,ctx,onFailure=()=>{}){if(ctx?.access){try{const expected=String(env.ACCESS_AUD||'').trim(),actual=ctx.access.aud;if(!expected||!(Array.isArray(actual)?actual:[actual]).includes(expected)){onFailure('session-scope');return null;}const id=await ctx.access.getIdentity();if(typeof id?.email!=='string'||!id.email.includes('@')||typeof id.user_uuid!=='string'||!id.user_uuid||id.service_token_status===true){onFailure('session-identity');return null;}return {email:id.email.trim().toLowerCase(),sub:id.user_uuid};}catch{onFailure('access-context');return null;}}return accessIdentity(req,env,fetch,onFailure);}
+function uiAsset(path,method){const p=path==='/'?'/index.html':path;if(!Object.hasOwn(ui,p))return new Response('Not found',{status:404});const ext=p.split('.').at(-1),types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',json:'application/json; charset=utf-8',svg:'image/svg+xml',txt:'text/plain; charset=utf-8'};return new Response(method==='HEAD'?null:ui[p],{headers:{'Content-Type':types[ext]||'application/octet-stream'}});}
 const endpoints={mistral:'https://api.mistral.ai/v1/chat/completions',cerebras:'https://api.cerebras.ai/v1/chat/completions',deepseek:'https://api.deepseek.com/chat/completions',openai:'https://api.openai.com/v1/chat/completions',gemini:'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',groq:'https://api.groq.com/openai/v1/chat/completions',openrouter:'https://openrouter.ai/api/v1/chat/completions'};
 const keyName={mistral:'MISTRAL_KEY',cerebras:'CEREBRAS_KEY',deepseek:'DEEPSEEK_KEY',openai:'OPENAI_KEY',gemini:'GEMINI_KEY',groq:'GROQ_KEY',openrouter:'OPENROUTER_KEY'};
 let cache={until:0,models:[]};
@@ -40,23 +43,23 @@ export async function route(env,models,messages,preferred,fetcher=fetch,options=
  }
  return {ok:false,traces,error:'Không có AI khả dụng. Kiểm tra key, model, hạn mức hoặc thử lại sau.'};
 }
-export default {async fetch(req,env){
+export default {async fetch(req,env,ctx){
  const u=new URL(req.url),path=u.pathname,origin=req.headers.get('Origin'),localOrigin=u.origin,legacy=env.OWNER_ACCESS_REQUIRED!=='true'&&env.STRICT_PRIVATE!=='true'&&env.ALLOWED_ORIGIN,fromLegacy=!!legacy&&origin===legacy;
  const headers={'Content-Type':'application/json; charset=utf-8','Vary':'Origin','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type',...(fromLegacy?{'Access-Control-Allow-Origin':origin}:{})};
  const json=(v,status=200,more={})=>secureResponse(new Response(JSON.stringify(v),{status,headers:{...headers,...more}}));
  const deny=(status=403)=>json({error:'Truy cập không được phép'},status);
  try{
   if(u.protocol!=='https:'&&u.hostname!=='localhost')return deny();
-  if(env.ASSETS&&validAsset(path)&&['GET','HEAD'].includes(req.method)&&(!origin||origin===localOrigin)){
+  if(validAsset(path)&&['GET','HEAD'].includes(req.method)&&(!origin||origin===localOrigin)){
    if(env.OWNER_ACCESS_REQUIRED==='true'){
-    let sessionIssue='unknown';const assetIdentity=await accessIdentity(req,env,fetch,code=>{sessionIssue=code;});if(!assetIdentity){if(path==='/'||path==='/index.html'){return json({error:'Không xác minh được phiên Cloudflare Access',code:sessionIssue,help:'Gửi mã lỗi này cho quản trị viên. Không gửi OTP, cookie hoặc token.'},403);}return deny();}
+    let sessionIssue='unknown';const assetIdentity=await verifiedIdentity(req,env,ctx,code=>{sessionIssue=code;});if(!assetIdentity){if(path==='/'||path==='/index.html'){return json({error:'Không xác minh được phiên Cloudflare Access',code:sessionIssue,help:'Gửi mã lỗi này cho quản trị viên. Không gửi OTP, cookie hoặc token.'},403);}return deny();}
     if(!ownerIdentity(assetIdentity,env)){
      if(env.GUEST_ENABLED!=='true')return deny();
      if(path==='/'||path==='/index.html')return secureResponse(new Response(null,{status:302,headers:{Location:'/guest.html'}}));
      if(!['/guest.html','/guest.js','/style.css','/icon.svg','/robots.txt'].includes(path))return deny();
     }
    }
-   const asset=await env.ASSETS.fetch(req);return secureResponse(asset);
+   const asset=env.ASSETS?await env.ASSETS.fetch(req):uiAsset(path,req.method);return secureResponse(asset);
   }
   if(origin&&origin!==localOrigin&&!fromLegacy)return deny();
   if(req.method==='OPTIONS'){if(!fromLegacy&&origin!==localOrigin)return deny();if(!['GET','POST'].includes(req.headers.get('Access-Control-Request-Method')||''))return deny();return secureResponse(new Response(null,{status:204,headers}));}
@@ -66,7 +69,7 @@ export default {async fetch(req,env){
   if(env.EMERGENCY_LOCKDOWN==='true'&&path!=='/auth/logout')return json({error:'NOVA đang khóa khẩn cấp'},503);
   const ip=(req.headers.get('CF-Connecting-IP')||'unknown').slice(0,80);
   const hardened=env.OWNER_ACCESS_REQUIRED==='true',guest=path.startsWith('/guest/');
-  const identity=(hardened||guest)?await accessIdentity(req,env):null;
+  const identity=(hardened||guest)?await verifiedIdentity(req,env,ctx):null;
   if(guest){if(!identity||env.GUEST_ENABLED!=='true')return deny();if(!await rate(env,'API_IP_LIMIT','guest-ip:'+ip,60)||!await rate(env,'OWNER_LIMIT','guest:'+identity.sub,30))return json({error:'Giới hạn yêu cầu'},429);if(path==='/guest/status'&&req.method==='GET')return json({ok:true,email:identity.email});if(path==='/guest/chat'&&req.method==='POST'){const b=await readJson(req,64000);return json(await guestChat(env,b));}return json({error:'Không tìm thấy'},404);}
   if(hardened&&!ownerIdentity(identity,env))return deny();
   if(path==='/auth/config'&&req.method==='GET')return json({...authConfig(env),accessRequired:hardened,secondEmail:hardened&&!!env.OWNER_SECOND_EMAIL});
