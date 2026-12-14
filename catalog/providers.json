@@ -1,0 +1,146 @@
+[
+  {
+    "name": "OpenRouter",
+    "category": "free_limited",
+    "url": "https://openrouter.ai/collections/free-models",
+    "note": "Zero-priced variants with account quota; use :free only; no paid fallback."
+  },
+  {
+    "name": "Google Gemini",
+    "category": "free_limited",
+    "url": "https://ai.google.dev/gemini-api/docs/pricing",
+    "note": "Selected models and eligible projects; verify current quota and data terms."
+  },
+  {
+    "name": "Groq",
+    "category": "free_limited",
+    "url": "https://console.groq.com/docs/rate-limits",
+    "note": "Free plan quota; account eligibility and terms apply."
+  },
+  {
+    "name": "Cloudflare Workers AI",
+    "category": "free_limited",
+    "url": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+    "note": "Daily free allocation; certain models require paid Workers; paid overage possible."
+  },
+  {
+    "name": "NVIDIA NIM",
+    "category": "development_trial",
+    "url": "https://build.nvidia.com/explore",
+    "note": "Free development endpoints, not assumed production authorization."
+  },
+  {
+    "name": "Cohere",
+    "category": "development_trial",
+    "url": "https://docs.cohere.com/v2/docs/how-does-cohere-pricing-work",
+    "note": "Trial key limited; production terms differ."
+  },
+  {
+    "name": "Cerebras",
+    "category": "development_trial",
+    "url": "https://www.cerebras.ai/pricing",
+    "note": "Verify current trial/plan; do not treat as perpetual free."
+  },
+  {
+    "name": "SambaNova",
+    "category": "unverified",
+    "url": "https://cloud.sambanova.ai/",
+    "note": "Check current free tier, account eligibility and use rights."
+  },
+  {
+    "name": "Z.ai",
+    "category": "unverified",
+    "url": "https://docs.z.ai/",
+    "note": "Verify model-specific free pricing and quotas."
+  },
+  {
+    "name": "Mistral",
+    "category": "unverified",
+    "url": "https://docs.mistral.ai/",
+    "note": "Free/trial availability may change; check account and pricing."
+  },
+  {
+    "name": "Hugging Face Inference Providers",
+    "category": "paid_possible",
+    "url": "https://huggingface.co/docs/inference-providers/en/pricing",
+    "note": "Hosted inference may charge; downloadable weights are separate."
+  },
+  {
+    "name": "OpenAI",
+    "category": "paid_possible",
+    "url": "https://openai.com/api/pricing/",
+    "note": "Paid API; not included in free auto routing."
+  },
+  {
+    "name": "Anthropic",
+    "category": "paid_possible",
+    "url": "https://www.anthropic.com/pricing",
+    "note": "Paid API; credits are not ongoing free capacity."
+  },
+  {
+    "name": "DeepSeek API",
+    "category": "paid_possible",
+    "url": "https://api-docs.deepseek.com/quick_start/pricing",
+    "note": "Paid direct API; distinct from free router variants."
+  },
+  {
+    "name": "Together AI",
+    "category": "paid_possible",
+    "url": "https://www.together.ai/pricing",
+    "note": "Hosted usage charges may apply."
+  },
+  {
+    "name": "Fireworks AI",
+    "category": "paid_possible",
+    "url": "https://fireworks.ai/pricing",
+    "note": "Hosted inference charges may apply."
+  },
+  {
+    "name": "xAI",
+    "category": "paid_possible",
+    "url": "https://docs.x.ai/docs/models",
+    "note": "Paid models; check current pricing."
+  },
+  {
+    "name": "Ollama local",
+    "category": "self_host",
+    "url": "https://ollama.com/search?c=local",
+    "note": "Download models; hardware and electricity costs remain."
+  },
+  {
+    "name": "Hugging Face Hub",
+    "category": "self_host",
+    "url": "https://huggingface.co/models",
+    "note": "Download candidates; inspect license, model card and safety."
+  },
+  {
+    "name": "Public APIs",
+    "category": "directory",
+    "url": "https://github.com/public-apis/public-apis",
+    "note": "General API index, not necessarily AI or free inference."
+  },
+  {
+    "name": "free-llm-api-resources",
+    "category": "directory",
+    "url": "https://github.com/raullenchai/free-llm-api-resources",
+    "note": "Community index; verify official terms."
+  },
+  {
+    "name": "free-llm-listing",
+    "category": "directory",
+    "url": "https://github.com/richbrianx/free-llm-listing",
+    "note": "Community index; verify official terms."
+  },
+  {
+    "name": "awesome-free-llm-apis",
+    "category": "directory",
+    "url": "https://github.com/devanasolver/awesome-free-llm-apis",
+    "note": "Community index, includes trials/paid."
+  },
+  {
+    "name": "free-llm-api-hub",
+    "category": "directory",
+    "url": "https://github.com/pacocartones/free-llm-api-hub",
+    "note": "Community discovery; no unverified source activated."
+  }
+]
