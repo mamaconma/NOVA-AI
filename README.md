@@ -1,3 +1,32 @@
+<div align="center">
+
+<img src="docs/download/nova.svg" width="94" alt="NOVA AI">
+
+# NOVA AI · V12 Preview
+
+**Một trợ lý. Mọi thiết bị.**
+
+[🌐 Dùng NOVA AI](https://nova-guest.error404best404.workers.dev/) · [✨ Trang giới thiệu & tải app](https://mamaconma.github.io/NOVA-AI/download/) · [📦 GitHub Releases](https://github.com/mamaconma/NOVA-AI/releases/tag/v12.0-preview)
+
+</div>
+
+## Tải ứng dụng
+
+| Nền tảng | Tải bản preview | Lưu ý |
+|---|---|---|
+| iOS | [IPA](https://github.com/mamaconma/NOVA-AI/releases/download/v12.0-preview/NOVA-iOS-unsigned.ipa) | Chưa ký |
+| Android | [APK](https://github.com/mamaconma/NOVA-AI/releases/download/v12.0-preview/NOVA-Android.apk) | Ký thử nghiệm |
+| Windows | [EXE](https://github.com/mamaconma/NOVA-AI/releases/download/v12.0-preview/NOVA-Windows.exe) | Trình khởi chạy Edge/web |
+| Mã nguồn công khai | [ZIP](https://github.com/mamaconma/NOVA-AI/releases/download/v12.0-preview/NOVA-public-source.zip) | Ứng dụng và trang giới thiệu, MIT |
+
+Chat AI, hỗ trợ lập trình, đọc trích đoạn văn bản, tìm repo công khai, quản lý hạn mức và lịch sử mua theo email. Nguồn AI và gói trả phí tùy cấu hình; chưa mở thu tiền. Chưa kiểm thử đầy đủ trên thiết bị thật.
+
+[Kiểm tra SHA-256](https://github.com/mamaconma/NOVA-AI/releases/download/v12.0-preview/SHA256SUMS.txt)
+
+---
+
+<details><summary>Tài liệu phát triển các phiên bản trước</summary>
+
 # NOVA AI — Multi-model V1
 Website HTML/CSS/JS, tối đa 12 model, Gemini + Groq + OpenRouter, tự động fallback và lưu lịch sử cục bộ.
 ## GitHub Pages
@@ -54,3 +83,6 @@ V11.1 deployed guest service has its own Access audience and email OTP policy; o
 V12: pack-specific payment memo plus unique order reference, manual ZaloPay reconciliation, account-scoped paginated purchase history, owner JSON export, Code Pass max 10 distinct HMAC-hashed network identifiers per order (IPv4 or IPv6 /64, not device IDs or keys). Customer PWA uses the same online server; no offline AI or raw reseller keys. No automatic ZaloPay notification webhook without merchant integration.
 
 See [multi-platform apps](apps/README.md) and GitHub Actions `NOVA AI apps` for APK, unsigned IPA and Windows launcher. PWA is the recommended full-function client.
+
+
+</details>

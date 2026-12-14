@@ -1,0 +1,2 @@
+# NOVA AI public download site
+Static HTML/CSS, no analytics, no external scripts. Open index.html locally or publish via GitHub Pages (main /docs). Live chat is hosted separately. Download links point at v12.0-preview release assets. License applies to this directory only; see LICENSE.

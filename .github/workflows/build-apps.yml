@@ -66,3 +66,31 @@ jobs:
         with:
           name: NOVA-Windows-EXE
           path: out/NOVA-Windows.exe
+
+  publish-preview:
+    if: github.ref == 'refs/heads/main'
+    needs: [android, ios, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: NOVA-*
+          path: release
+          merge-multiple: true
+      - name: Package public source and checksums
+        run: |
+          zip -qr release/NOVA-public-source.zip apps docs/download
+          cd release
+          sha256sum NOVA-Android.apk NOVA-iOS-unsigned.ipa NOVA-Windows.exe NOVA-public-source.zip > SHA256SUMS.txt
+      - name: Publish preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v12.0-preview >/dev/null 2>&1; then
+            echo "Preview release already exists; not replacing signed artifacts."
+          else
+            gh release create v12.0-preview release/* --target "$GITHUB_SHA" --title "NOVA AI V12 Preview" --prerelease --notes "Online preview clients. iOS IPA unsigned; Android APK test signed; Windows EXE unsigned launcher. Verify SHA256SUMS.txt. No real-device certification. Public source archive contains only apps and landing page."
+          fi
