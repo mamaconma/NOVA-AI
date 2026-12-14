@@ -15,9 +15,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path "*/bin/sdkmanager" | head -n 1)"
+          if [ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ] || [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]; then
+            "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
+          fi
           B="$ANDROID_HOME/build-tools/35.0.0"
           J="$ANDROID_HOME/platforms/android-35/android.jar"
           mkdir -p out/classes out/dex
