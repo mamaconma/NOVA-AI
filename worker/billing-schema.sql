@@ -28,3 +28,5 @@ CREATE TABLE IF NOT EXISTS nova_payment_refs(ref TEXT PRIMARY KEY,order_id TEXT 
 CREATE TRIGGER IF NOT EXISTS nova_manual_ref AFTER UPDATE OF status ON nova_auto_orders WHEN OLD.status='pending' AND NEW.status='approved' AND NEW.id LIKE 'NV%' BEGIN INSERT INTO nova_payment_refs(ref,order_id) VALUES(NEW.paid_ref,NEW.id);END;
 CREATE TRIGGER IF NOT EXISTS nova_pass_ref AFTER UPDATE OF status ON nova_pass_orders WHEN OLD.status='pending' AND NEW.status='approved' BEGIN INSERT INTO nova_payment_refs(ref,order_id) VALUES(NEW.paid_ref,NEW.id);END;
 CREATE TRIGGER IF NOT EXISTS nova_x5_grant AFTER UPDATE OF status ON nova_auto_orders WHEN OLD.status='pending' AND NEW.status='approved' AND NEW.product IN ('plus','pro') BEGIN UPDATE nova_accounts SET multiplier=NEW.multiplier,rev=rev+1 WHERE email=NEW.email; END;
+
+CREATE TABLE IF NOT EXISTS nova_pass_networks(order_id TEXT NOT NULL,iphash TEXT NOT NULL,created INTEGER NOT NULL,PRIMARY KEY(order_id,iphash));
