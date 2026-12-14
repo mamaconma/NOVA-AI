@@ -71,7 +71,7 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(diagnosticOnce(env)
      if(!['/guest.html','/guest.js','/style.css','/icon.svg','/robots.txt'].includes(path))return deny();
     }
    }
-   const asset=env.ASSETS?await env.ASSETS.fetch(req):uiAsset(path,req.method);return secureResponse(asset);
+   const asset=env.ASSETS?await env.ASSETS.fetch(req):uiAsset(path,req.method);if(path==='/studio-preview.html'){const protectedAsset=secureResponse(asset),headers=new Headers(protectedAsset.headers);headers.set('X-Frame-Options','SAMEORIGIN');headers.set('Content-Security-Policy',"sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'none'; worker-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'");return new Response(protectedAsset.body,{status:protectedAsset.status,headers});}return secureResponse(asset);
   }
   if(origin&&origin!==localOrigin&&!fromLegacy)return deny();
   if(req.method==='OPTIONS'){if(!fromLegacy&&origin!==localOrigin)return deny();if(!['GET','POST'].includes(req.headers.get('Access-Control-Request-Method')||''))return deny();return secureResponse(new Response(null,{status:204,headers}));}
