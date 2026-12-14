@@ -52,3 +52,5 @@ Customer entry is independently deployed as `nova-guest`, with only a guest-scop
 V11.1 deployed guest service has its own Access audience and email OTP policy; owner ingress moves to owner-only after verification. Shared D1 contains billing metadata, not the new rental keys. The guest CSP does not expose the owner URL. Public guest and private vault deployments currently use independent direct deployments; subsequent updates to those Workers must be deployed separately using their configs.
 
 V12: pack-specific payment memo plus unique order reference, manual ZaloPay reconciliation, account-scoped paginated purchase history, owner JSON export, Code Pass max 10 distinct HMAC-hashed network identifiers per order (IPv4 or IPv6 /64, not device IDs or keys). Customer PWA uses the same online server; no offline AI or raw reseller keys. No automatic ZaloPay notification webhook without merchant integration.
+
+See [multi-platform apps](apps/README.md) and GitHub Actions `NOVA AI apps` for APK, unsigned IPA and Windows launcher. PWA is the recommended full-function client.
