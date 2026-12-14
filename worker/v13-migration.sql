@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS nova_trial_events(id TEXT PRIMARY KEY,day INTEGER NOT NULL,device TEXT NOT NULL,network TEXT NOT NULL,created INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS nova_trial_device ON nova_trial_events(day,device); CREATE INDEX IF NOT EXISTS nova_trial_network ON nova_trial_events(day,network);

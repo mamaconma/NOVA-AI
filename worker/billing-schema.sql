@@ -30,3 +30,5 @@ CREATE TRIGGER IF NOT EXISTS nova_pass_ref AFTER UPDATE OF status ON nova_pass_o
 CREATE TRIGGER IF NOT EXISTS nova_x5_grant AFTER UPDATE OF status ON nova_auto_orders WHEN OLD.status='pending' AND NEW.status='approved' AND NEW.product IN ('plus','pro') BEGIN UPDATE nova_accounts SET multiplier=NEW.multiplier,rev=rev+1 WHERE email=NEW.email; END;
 
 CREATE TABLE IF NOT EXISTS nova_pass_networks(order_id TEXT NOT NULL,iphash TEXT NOT NULL,created INTEGER NOT NULL,PRIMARY KEY(order_id,iphash));
+
+CREATE TABLE IF NOT EXISTS nova_trial_events(id TEXT PRIMARY KEY,day INTEGER NOT NULL,device TEXT NOT NULL,network TEXT NOT NULL,created INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS nova_trial_device ON nova_trial_events(day,device); CREATE INDEX IF NOT EXISTS nova_trial_network ON nova_trial_events(day,network);

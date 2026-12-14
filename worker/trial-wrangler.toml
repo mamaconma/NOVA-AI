@@ -1,0 +1,22 @@
+name = "nova-trial"
+main = "trial-entry.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+keep_vars = true
+[build]
+command = "node build-trial-ui.mjs"
+[[services]]
+binding = "NOVA_RENTAL"
+service = "nova-rental-vault"
+[[d1_databases]]
+binding = "NOVA_BILLING"
+database_name = "nova-ai-billing"
+database_id = "330b3899-45b7-4df9-9ecd-7107bdebeed0"
+[[ratelimits]]
+name = "TRIAL_RATE"
+namespace_id = "601925"
+simple = { limit = 20, period = 60 }
+[vars]
+TRIAL_ENABLED = "true"
+NOVA_RENTAL_READONLY = "true"

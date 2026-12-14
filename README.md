@@ -88,3 +88,5 @@ See [multi-platform apps](apps/README.md) and GitHub Actions `NOVA AI apps` for 
 </details>
 
 V13 model picker uses OpenRouter live text catalog, selected :free models only for shared inference; 2/3/4 parallel branches plus synthesis for Normal/High/Ultra, individually metered. Paid models require BYOK or existing Code Pass. Public API search reads the GitHub catalog only, no arbitrary execution. Source pool percentage is shared internal budget, not per-model provider quota. Long chat renders last 24 messages and truncates displayed code at 60k chars, full response export TXT; no promise of 100k-line generation.
+
+V13 separate anonymous trial Worker: 10 submitted messages/day by browser cookie AND hashed IPv4 or IPv6 /64, shared global free-pool cap, text only 3k chars, no account tools or file upload. Gmail/email OTP stays on authenticated guest site. Cookies/IP are not reliable hardware IDs; network sharing can reduce availability. Trial has a separate broker secret restricted to free Low calls. Existing native apps still open the authenticated guest URL.

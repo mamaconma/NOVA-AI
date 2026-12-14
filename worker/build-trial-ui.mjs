@@ -1,0 +1,1 @@
+import {readFile,writeFile} from 'node:fs/promises';const names=['trial.html','trial.js','style.css'];const entries=await Promise.all(names.map(async p=>['/'+p,await readFile(new URL('../docs/'+p,import.meta.url),'utf8')]));await writeFile(new URL('./trial-ui.mjs',import.meta.url),'export const ui='+JSON.stringify(Object.fromEntries(entries))+';\n');
