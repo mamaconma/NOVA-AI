@@ -1,4 +1,4 @@
-import {ownerSources,ownerProbe} from './owner-probe.mjs';
+import {ownerSources,ownerProbe,ownerHealth,diagnosticOnce} from './owner-probe.mjs';
 import {qrConfig} from './checkout.mjs';
 import {guestTool} from './public-tools.mjs';
 import {probeResource,changeResource} from './commerce.mjs';
@@ -47,11 +47,11 @@ export async function route(env,models,messages,preferred,fetcher=fetch,options=
    /* old request removed */
    if(!r.ok){traces.push({id:m.id,status:r.status});if([429,402,401,403].includes(r.status)){failed.add(m.provider);if(r.status===429||r.status===402)blocked.set(m.provider,Date.now()+retrySeconds(r)*1000);}continue;}
    const j=await r.json();const answer=j.choices?.[0]?.message?.content;if(typeof answer!=='string'||!answer.trim()){traces.push({id:m.id,status:'empty'});continue;}checkSecrets({answer},env);return {ok:true,answer:answer.slice(0,200000),model:m.id,actualModel:String(j.model||m.model).slice(0,200),traces,usage:j.usage||null};
-  }catch{traces.push({id:m.id,status:'network'});failed.add(m.provider);}
+  }catch(e){traces.push({id:m.id,status:e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':e instanceof GuardError?'response-blocked':e?.name==='SyntaxError'?'invalid-json':'transport'});failed.add(m.provider);}
  }
  return {ok:false,traces,error:'Không có AI khả dụng. Kiểm tra key, model, hạn mức hoặc thử lại sau.'};
 }
-export default {async fetch(req,env,ctx){
+export default {async scheduled(event,env,ctx){ctx.waitUntil(diagnosticOnce(env));},async fetch(req,env,ctx){
  const u=new URL(req.url),path=u.pathname,origin=req.headers.get('Origin'),localOrigin=u.origin,legacy=env.OWNER_ACCESS_REQUIRED!=='true'&&env.STRICT_PRIVATE!=='true'&&env.ALLOWED_ORIGIN,fromLegacy=!!legacy&&origin===legacy;
  const headers={'Content-Type':'application/json; charset=utf-8','Vary':'Origin','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type',...(fromLegacy?{'Access-Control-Allow-Origin':origin}:{})};
  const json=(v,status=200,more={})=>secureResponse(new Response(JSON.stringify(v),{status,headers:{...headers,...more}}));
@@ -109,6 +109,7 @@ export default {async fetch(req,env,ctx){
   if(!own&&!old){if(bearer||cookie){if(!await rate(env,'AUTH_LIMIT','ip:'+ip,8))return json({error:'Quá nhiều lần xác thực thất bại'},429,{'Retry-After':'60'});}return deny(401);}
   if(path==='/auth/status'&&req.method==='GET')return json({ok:true,private:env.STRICT_PRIVATE==='true'});if(path.startsWith('/admin/billing')){if(!hardened||!ownerIdentity(identity,env)||!own)return deny();if(path==='/admin/billing/cloudflare'&&req.method==='GET')return json({providers:ownerSources(env)});if(path==='/admin/billing/cloudflare/probe'&&req.method==='POST'){const b=await readJson(req,4096);return json(await ownerProbe(env,b.provider));}if(path==='/admin/billing/qr'&&req.method==='GET')return json(await qrConfig(env));if(path==='/admin/billing/qr'&&req.method==='POST')return json(await qrConfig(env,await readJson(req,4096)));if(path==='/admin/billing'&&req.method==='GET')return json(await marketAdmin(env));if(path==='/admin/billing/history'&&req.method==='GET')return json(await purchaseHistory(env,identity,{offset:u.searchParams.get('offset')||0},true));if(path==='/admin/billing/decide'&&req.method==='POST')return json(await manualDecide(env,await readJson(req,4096)));if(path==='/admin/billing/settings'&&req.method==='POST')return json(await saveMarket(env,await readJson(req,4096)));if(path==='/admin/billing/resource'&&req.method==='POST')return json(await saveResource(env,await readJson(req,32768)));if(path==='/admin/billing/resource/change'&&req.method==='POST')return json(await changeResource(env,await readJson(req,4096)));if(path==='/admin/billing/probe'&&req.method==='POST'){const b=await readJson(req,4096);return json(await probeResource(env,b.id));}return json({error:'Không tìm thấy'},404);}
   if(!await rate(env,'OWNER_LIMIT','owner',30))return json({error:'Đã đạt giới hạn bảo vệ API'},429,{'Retry-After':'60'});
+  if(path==='/api/health'&&req.method==='GET'){if(!hardened||!own||!ownerIdentity(identity,env))return deny();return json(await ownerHealth(env,fetch,u.searchParams.get('refresh')==='1'));}
   if(path==='/models'&&req.method==='GET'){const extra=u.searchParams.get('extra')==='1'&&env.ENABLE_EXTRA_APIS==='true';const all=await catalog(env,fetch,extra);return json({models:extra?all:all.filter(m=>['gemini','groq','openrouter'].includes(m.provider)),tools:toolStatus(env)});}
   if(req.method!=='POST'||!['/chat','/reach','/tools/repo','/tools/search','/tools/speech'].includes(path))return json({error:'Không tìm thấy'},404);
   const b=await readJson(req,path==='/chat'?1100000:16000);checkSecrets(b,env);

@@ -37,3 +37,5 @@ button.primary,.primary,.send{background:linear-gradient(115deg,#c6b4ff,#9da8ff)
 #settingsNav{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}#sourceLinks{display:grid;gap:10px}#qrBox{width:264px;max-width:100%;padding:12px;background:#fff;border-radius:14px;margin:18px auto;overflow:hidden}#qrBox img,#qrBox canvas{max-width:100%;height:auto}#checkoutRecipient p{display:flex;justify-content:space-between;gap:8px;align-items:center;overflow-wrap:anywhere}#checkoutRecipient button{flex:none}#checkoutAmount{font-size:34px;color:#c5b4ff}
 
 .vaultRow input[placeholder='Cloudflare Account ID']{grid-column:1/-1;width:100%}
+
+#apiQuotaButton{font-size:11px;padding:6px 8px;white-space:nowrap}#memoryStatus{font-size:10px}.apiLiveCard,.apiLiveSummary{border:1px solid #9683cc55;border-radius:14px;padding:12px;margin:10px 0}.apiLiveCard p{font-size:13px;margin:6px 0}.apiLiveCard progress{width:100%}.apiLiveSummary strong{font-size:28px;color:#c5b4ff}@media(max-width:520px){.modeControls{flex-wrap:wrap;gap:5px}#apiQuotaButton{min-height:32px}.meter{min-width:68px}}

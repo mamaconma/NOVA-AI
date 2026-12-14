@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS nova_owner_diagnostic(id INTEGER PRIMARY KEY CHECK(id=1),state TEXT NOT NULL,expires INTEGER NOT NULL,result TEXT,finished INTEGER);
