@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS nova_checkout_notice(order_id TEXT PRIMARY KEY,email TEXT NOT NULL,submitted INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS nova_checkout_config(id INTEGER PRIMARY KEY CHECK(id=1),qr_enabled INTEGER NOT NULL DEFAULT 0,recipient TEXT NOT NULL DEFAULT ''); INSERT OR IGNORE INTO nova_checkout_config(id) VALUES(1);

@@ -1,0 +1,249 @@
+{
+  "source": "https://github.com/open-free-llm-api/awesome-freellm-apis",
+  "date": "2026-12-13",
+  "summary": {
+    "total_providers": 23,
+    "operational": 23,
+    "degraded": 0,
+    "offline": 0,
+    "total_free_models": 296
+  },
+  "providers": [
+    {
+      "name": "NVIDIA NIM",
+      "models": 84,
+      "signup": "https://build.nvidia.com/settings/api-keys",
+      "base": "https://integrate.api.nvidia.com/v1",
+      "protocols": [
+        "OpenAI Chat Completions"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "ModelScope",
+      "models": 33,
+      "signup": "https://modelscope.cn/my/myaccesstoken",
+      "base": "https://api-inference.modelscope.cn/v1",
+      "protocols": [
+        "OpenAI Chat Completions",
+        "OpenAI Responses"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "Cloudflare Workers AI",
+      "models": 24,
+      "signup": "https://dash.cloudflare.com/profile/api-tokens",
+      "base": "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run",
+      "protocols": [
+        "Cloudflare Workers AI native run",
+        "OpenAI Chat Completions"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "OpenRouter",
+      "models": 22,
+      "signup": "https://openrouter.ai/workspaces/default/keys",
+      "base": "https://openrouter.ai/api/v1",
+      "protocols": [
+        "OpenAI Chat Completions",
+        "OpenAI Responses"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "OpenCode Zen",
+      "models": 20,
+      "signup": "https://opencode.ai/auth",
+      "base": "https://opencode.ai/zen/v1",
+      "protocols": [
+        "OpenAI Chat Completions"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "Kilo Code",
+      "models": 18,
+      "signup": "https://app.kilo.ai/profile",
+      "base": "https://api.kilo.ai/api/gateway",
+      "protocols": [
+        "OpenAI SDK-compatible (Chat Completions)"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "Google Gemini",
+      "models": 14,
+      "signup": "https://aistudio.google.com/app/apikey",
+      "base": "https://generativelanguage.googleapis.com/v1beta",
+      "protocols": [
+        "Google Gemini native generateContent",
+        "OpenAI Chat Completions"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "LLM7.io",
+      "models": 11,
+      "signup": "https://token.llm7.io",
+      "base": "https://api.llm7.io/v1",
+      "protocols": [
+        "OpenAI Chat Completions"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "Mistral AI",
+      "models": 10,
+      "signup": "https://console.mistral.ai/api-keys",
+      "base": "https://api.mistral.ai/v1",
+      "protocols": [
+        "OpenAI Chat Completions"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "Cohere",
+      "models": 10,
+      "signup": "https://dashboard.cohere.com/api-keys",
+      "base": "https://api.cohere.com/v2",
+      "protocols": [
+        "OpenAI SDK-compatible (Chat Completions v2)"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "Groq",
+      "models": 9,
+      "signup": "https://console.groq.com/keys",
+      "base": "https://api.groq.com/openai/v1",
+      "protocols": [
+        "OpenAI Chat Completions",
+        "OpenAI Responses"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "OVHcloud AI Endpoints",
+      "models": 8,
+      "signup": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/",
+      "base": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+      "protocols": [
+        "OpenAI SDK-compatible (Chat Completions)"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "Agnes AI",
+      "models": 6,
+      "signup": "https://platform.agnes-ai.com/settings/apiKeys",
+      "base": "https://apihub.agnes-ai.com/v1",
+      "protocols": [
+        "OpenAI Chat Completions",
+        "OpenAI Responses"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "Aion Labs",
+      "models": 4,
+      "signup": "https://www.aionlabs.ai/app/api-keys/",
+      "base": "https://api.aionlabs.ai/v1",
+      "protocols": [
+        "Aion REST API (not OpenAI-compatible)"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "Gonka Broker",
+      "models": 4,
+      "signup": "https://app.gonkabroker.com/signup",
+      "base": "https://proxy.gonkabroker.com/v1",
+      "protocols": [
+        "OpenAI Compatible"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "Z AI (Zhipu AI)",
+      "models": 4,
+      "signup": "https://open.bigmodel.cn/usercenter/apikeys",
+      "base": "https://open.bigmodel.cn/api/paas/v4",
+      "protocols": [
+        "OpenAI Chat Completions"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "Perch AI",
+      "models": 3,
+      "signup": "",
+      "base": "",
+      "protocols": [
+        "No public API — web, desktop and CLI chat workbench only; bring your own API key on any plan."
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "Chutes.ai",
+      "models": 2,
+      "signup": "https://chutes.ai/",
+      "base": "https://llm.chutes.ai/v1",
+      "protocols": [
+        "OpenAI SDK-compatible (Chat Completions)"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "Glhf.chat",
+      "models": 2,
+      "signup": "https://glhf.chat/",
+      "base": "https://glhf.chat/api/openai/v1",
+      "protocols": [
+        "OpenAI SDK-compatible (Chat Completions)"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "Grok (xAI)",
+      "models": 2,
+      "signup": "https://console.x.ai/",
+      "base": "https://api.x.ai/v1",
+      "protocols": [
+        "OpenAI SDK-compatible (Chat Completions)"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "SiliconFlow",
+      "models": 2,
+      "signup": "https://cloud.siliconflow.cn/account/ak",
+      "base": "https://api.siliconflow.cn/v1",
+      "protocols": [
+        "OpenAI Chat Completions"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "Ollama Cloud",
+      "models": 2,
+      "signup": "https://ollama.com/settings/keys",
+      "base": "https://ollama.com/v1",
+      "protocols": [
+        "Ollama API + OpenAI-compatible wrapper"
+      ],
+      "category": "community_reported_unverified"
+    },
+    {
+      "name": "Cline",
+      "models": 2,
+      "signup": "",
+      "base": "",
+      "protocols": [
+        "Cline has a separate OpenAI-compatible API; the promotional FREE models listed here are CLI/IDE only"
+      ],
+      "category": "community_reported_unverified"
+    }
+  ]
+}
